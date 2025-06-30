@@ -5,7 +5,8 @@ open APIUtils
 open ThreeDSUtils
 
 external toWasm: Dict.t<JSON.t> => wasmModule = "%identity"
-
+@module("./issuers.json")
+external issuerNameList: option<array<string>> = "default"
 module ActiveRulePreview = {
   @react.component
   let make = (~initialRule) => {
@@ -113,6 +114,7 @@ let make = () => {
   let {userHasAccess} = GroupACLHooks.useUserGroupACLHook()
   let showToast = ToastState.useShowToast()
   let {userInfo: {profileId}} = React.useContext(UserInfoProvider.defaultContext)
+  let setIssuerNamesList = Recoil.useSetRecoilState(AcquirerConfigAtoms.issuerNamesList)
 
   let pageConfig = {
     pageTitle: "3DS Exemption Rules",
@@ -128,6 +130,10 @@ let make = () => {
   let (initialValues, _setInitialValues) = React.useState(_ => {
     buildInitial3DSValueFor3DsExemptions->Identity.genericTypeToJson
   })
+
+  let fetchIssuerNameList = async () => {
+    setIssuerNamesList(_ => issuerNameList)
+  }
 
   let getWasm = async () => {
     try {
@@ -195,6 +201,7 @@ let make = () => {
 
   React.useEffect(() => {
     fetchDetails()->ignore
+    fetchIssuerNameList()->ignore
     None
   }, [])
 

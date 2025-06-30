@@ -361,18 +361,24 @@ module RuleFieldBase = {
     let (keyType, setKeyType) = React.useState(_ => "")
     let (variantValues, setVariantValues) = React.useState(_ => [])
     let field = ReactFinalForm.useField(`${id}.lhs`).input
-
+    let issuerNames = Recoil.useRecoilValueFromAtom(AcquirerConfigAtoms.issuerNamesList)
     let setKeyTypeAndVariants = (wasm, value) => {
-      let keyType = getWasmKeyType(wasm, value)
-      let keyVariant = keyType->variantTypeMapper
-      if keyVariant !== Number || keyVariant !== Metadata_value {
-        let variantValues = switch url->RoutingUtils.urlToVariantMapper {
-        | PayoutRouting => getWasmPayoutVariantValues(wasm, value)
-        | _ => getWasmVariantValues(wasm, value)
+      let issuerNameList = issuerNames->Option.getOr([])
+      if value == "issuer_name" && issuerNameList->Array.length > 0 {
+        setVariantValues(_ => issuerNameList)
+        setKeyType(_ => "enum_variant")
+      } else {
+        let keyType = getWasmKeyType(wasm, value)
+        let keyVariant = keyType->variantTypeMapper
+        if keyVariant !== Number || keyVariant !== Metadata_value {
+          let variantValues = switch url->RoutingUtils.urlToVariantMapper {
+          | PayoutRouting => getWasmPayoutVariantValues(wasm, value)
+          | _ => getWasmVariantValues(wasm, value)
+          }
+          setVariantValues(_ => variantValues)
         }
-        setVariantValues(_ => variantValues)
+        setKeyType(_ => keyType)
       }
-      setKeyType(_ => keyType)
     }
 
     let onChangeMethod = value => {
